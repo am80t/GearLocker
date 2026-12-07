@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GearLocker — Troop Quartermaster &amp; Gear Inventory</title>
+  <meta name="description" content="Track troop tents, stoves, patrol boxes, campout check-outs, post-campout inspections, repair flags, and export Quartermaster PDFs." />
+  <meta name="theme-color" content="#242c21" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GearLocker" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <style>
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: #f4f5f2;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: calc(84px + var(--safe-bottom));
+    }
+    @media (min-width: 768px) {
+      body { padding-bottom: 24px; }
+    }
+    @media (max-width: 640px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+    .mobile-bottom-bar {
+      padding-bottom: calc(10px + var(--safe-bottom));
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-[#242c21] text-white sticky top-0 z-30 shadow-md border-b border-stone-800">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="app-logo" src="data:image/jpeg;base64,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" alt="GearLocker Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover ring-2 ring-amber-500/70 shrink-0" />
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight truncate">GearLocker</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/40">Quartermaster &amp; Gear Inventory</span>
+          </div>
+          <p class="text-[11px] text-stone-300/80 truncate">100% Private &bull; Saved Locally</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="exportJsonBackup()" title="Save Locker Backup (.json)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-medium text-stone-100 border border-stone-700 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Save File</span>
+        </button>
+        <label title="Load Locker Backup (.json)" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-medium text-stone-100 border border-stone-700 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Load File</span>
+          <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+        </label>
+        <button onclick="loadDemoLocker()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 text-xs font-semibold border border-amber-400/30 transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Demo</span>
+        </button>
+        <button onclick="resetLocker()" title="Start Blank" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">Reset</span>
+        </button>
+        <button onclick="openInstallModal()" title="Install iOS / Android App" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow-sm">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span class="hidden md:inline">App</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step Navigation Bar -->
+    <div class="bg-[#323d2e] border-t border-stone-700/60">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar" id="step-tabs"></div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- Summary KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpi-strip"></section>
+
+    <!-- Dynamic Step Content -->
+    <section id="step-content" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6"></section>
+
+    <!-- Desktop Prev / Next / PDF Footer Controls -->
+    <div class="hidden md:flex items-center justify-between pt-1">
+      <button onclick="prevStep()" id="desktop-prev-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition disabled:opacity-40">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Previous</span>
+      </button>
+      <div class="flex items-center gap-3">
+        <button onclick="generateQuartermasterPDF()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold shadow-sm transition">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>Export Quartermaster PDF</span>
+        </button>
+        <button onclick="nextStep()" id="desktop-next-btn" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#242c21] hover:bg-stone-800 text-white text-sm font-semibold shadow-sm transition disabled:opacity-40">
+          <span>Next Step</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Disclaimer & Local Storage Notice -->
+    <footer class="bg-stone-200/70 border border-stone-300/70 rounded-xl p-3.5 text-xs text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="flex items-start gap-2">
+        <i data-lucide="shield-check" class="w-4 h-4 text-[#242c21] shrink-0 mt-0.5"></i>
+        <p>
+          <strong class="text-slate-800">Disclaimer &amp; Local Privacy:</strong> GearLocker is an independent unit quartermaster and gear inventory tool. Always inspect fuel stoves, propane hoses, and safety gear before use. All inventory and checkout records stay 100% locally in your browser (<code class="text-[11px] bg-stone-300/60 px-1 rounded">localStorage</code>). Use <strong>Save File</strong> to back up or hand off the inventory to the next Quartermaster.
+        </p>
+      </div>
+      <span class="text-[11px] text-slate-500 shrink-0 font-medium">GearLocker v1.0</span>
+    </footer>
+  </main>
+
+  <!-- Mobile Sticky Bottom Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-slate-200 px-3 pt-2.5 mobile-bottom-bar z-30 flex items-center justify-between gap-2 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+    <button onclick="prevStep()" id="mobile-prev-btn" class="flex-1 inline-flex items-center justify-center gap-1 py-2.5 px-3 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold disabled:opacity-40">
+      <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      <span>Prev</span>
+    </button>
+    <div class="text-center px-1 shrink-0">
+      <div class="text-[11px] font-bold text-slate-800" id="mobile-step-label">Step 1/4</div>
+    </div>
+    <button onclick="generateQuartermasterPDF()" class="inline-flex items-center justify-center gap-1 py-2.5 px-3.5 rounded-xl bg-amber-600 text-white text-xs font-bold shadow-sm">
+      <i data-lucide="file-down" class="w-4 h-4"></i>
+      <span>PDF</span>
+    </button>
+    <button onclick="nextStep()" id="mobile-next-btn" class="flex-1 inline-flex items-center justify-center gap-1 py-2.5 px-3 rounded-xl bg-[#242c21] text-white text-xs font-semibold disabled:opacity-40">
+      <span>Next</span>
+      <i data-lucide="chevron-right" class="w-4 h-4"></i>
+    </button>
+  </nav>
+
+  <!-- Install App Modal -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <img id="modal-logo" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCAEAAQADASIAAhEBAxEB/8QAHQABAAICAwEBAAAAAAAAAAAAAAEHBggEBQkDAv/EAE0QAAEDAwIDAwcHCAYIBwAAAAEAAgMEBQYHERIhMQhBURMiOGFxdbIUFRgyUoHTFiNCVXKUlaEXMzdUYrEkQ3N0gpGStERTY6LB0fH/xAAbAQEAAgMBAQAAAAAAAAAAAAAAAQMCBAUGB//EADIRAAIBAwMCBAIKAwEAAAAAAAABAgMEERIhMUFRBRNhcYGxFCIjM5GhwdHw8TJy4WL/2gAMAwEAAhEDEQA/AN/kREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQAdEQIgCIiAIiIAiIgCLBdQ9YdPNL6MSZfkMFNUvbxRUEIM1TL+zE3nt6zsPWtaMq7d8nlnxYRgjSwE8NTeqnYuH+yi6f9axckiMm6KLztqO2trLPMXxQYvTt+wy3vcB97pd18vpoa1fbxv8AhrvxFj5iGT0XRec/00davt43/DXfiJ9NHWr7eN/w134ieYhqR6MIvOf6aOtX28b/AIa78RSO2jrT9vG/4a78RPMQ1I9F0XnP9NHWr7eNfw134ifTR1q+3jf8Nd+InmIaj0YRec/00davt41/DXfiJ9NHWr7eNfw134ieYhk9GEXnP9NHWr7eN/w134i+tP21tZYZg+WHGKho6sfb3tB+8Sgp5iGpHomi0txbt3y+VZFm+CNEZI4qmy1O5aP9lL1/61svp3rHp5qjRmTEMhhqaljeKW3zAw1UX7UTue3rG49ayUk+CcmdoiLIBERAEREAREQAIgRAEREAREQBandoztVHE6urwTTWeGa9xkxV132D2ULu+OIdHSjvJ3azpsTyGW9qzWqfTTT6PHMdrDDk17Y5kUrD51HTjk+YeDj9Vh8dz+ivOUkkkkkkncknclVzn0Ri2cq4XGvu90qLnda2ora2oeZJqmpkMkkrj3uceZK42w2UBSSd1SYkHki/SjbZRkEbckUlQBupARPUhQEgKECnZAAoX66KNuSgDuUIikBcm3XG4Wi6U9ztVdUUNbTvEkNTTSGOSJw72uHMFcfZNgoyDe7s59qk5ZV0uC6lVEMN7kIiobvsGR1zu6OQdGSnuI2a/psDyO168YgSHAgkEcwQdiF6NdlTWmbUvT+THMiqzNk1kY1ssrz51ZTnkyY+Lhtwv9ex/SV0J52ZkmbBoiK0yCIiAIiIAOiIEQBERAFB5NUrEtUbzJj2ieW3yFxZLR2iqmjcD0eIncP89kB5n63ZzNqLrzkWSGZ0lH8pNJQjfk2miJZHt4b7F/teVXx2RoLWNBO5AAKLVZWFOyJ3qGAeSjdSVCAIEUjkFIHco35IiADkpKhEARTsoQBERAT0CjvREBJVhaIZ1Np3rzj2SCYx0fygUlcN+TqaUhj9/Hbdr/awKvEdu6NwHIkEAqOHkHs6OYClYppjeX5Dovid8leXS1lopZ5HHveYm8X891la2ywIiIAiIgA6Ig6IgCIiAKte0F6Lud+5p/hVlKte0H6Lud+5p/hUPgHlYTzI9aBCPOKhaxWTuo3REAUgE/Va5x8Gjcn2BQuVbrncrNc4bnZ7hUUFdA7jhqqZ5ZJE7xaR0Kh+gOTkOPXbFshnsl7pH0tbC1jnxvaRyexr2kbjwcPv3XWLLM/1DybUjJjechuNRPwsYyGndITHAAxrTwN6DiILj63FcjSzCKbPs9dbK+4PobVRUktxuNRC0PkbBHtu2MHlxuc5rRvyHFv3LBz0Q1T2xyZxg5y0w3yYXsoLmhwaXAE9ATzK2CoWaTfLJKTDtH7lk9TE8xny4rbmSQduYjLI9/5LlZLkd2xO30VHftGLbjFou0hpmxTWqkhkkA24vN4XSDYOHUj1HdaL8Ryswpyfwx82jeXh+HidSK+Ofkma6BTsrQsmjOT5Xc73W4rahebfaLi6lqLbS1scVcYwA4OY14O42dsHc+YPIrgZFj2LzXJlgx3Gcrx+/RuAlpsluFO1rvHZpijfv7Nx6ltK5g4KedsZNR289bppb5wV8SoJDWlzjsBzJWS3fAsoszS+e3OniA3MlKfKge0DmP8Akujpamtt9fFWUM81LVwPD4pYzwvieOhHgQppXFKtHVSkmvQVrerQlpqxafqhX0FZbLlNbrjTS0tXA7glglHC6M7A7Ed3IgrjbLvsuy+/5xldRkOSV76yvm2Be7kGNA2DWjuA8PWVw3WC8NxIZObdN8zmr+QCt5eT8vwcfk+u+/Dz6K1PuVex1qIiyIHRBvxBT1QfWCA9VdAPRhwX3NT/AAqyFW+gHow4L7mp/hVkLZjwWIIiKQEREARB0RAEREAVa9oL0Xc79zT/AAqylWvaC9F7O/c1R8Kh8A8rXdSvwv2dtyvytZFZ2NisN4ybIKWxWC3T3C41T+CClgbu95239gAAJJPIAblZ3lGguouE4zS3zLKS2WynqauKijifXxyTF8h2B4Gb7gdTsSQOey+nZ/yO0YprQy83rIaSwU7bZWwx3KsZxxwTPi4Y3Fv6Xnd3f071Z93u+Paz6hU9zzKtvdfj1ntUdto7pa2ihfVVvEHTVkcL9w1hPINPcG9Nthp3V1G3WqbxHubVtazuHoprMiv73oPWY/TRVH5YY/f3tk2qKGzyyCYN35+TfKwRuPtI+9d5btLdF8rpYLXZM/vGK5Q0jit+Z07Ioak/ZbJHwt27t2uJ9Syl2meVl3FpzqRacpgHNtpyBvyKtA8A53muPscFhuW5DV4u19i1E0+r7fWlnGKWtawxSt3242vPIt37xv7VyIX163qjGM4/+Xv+f89TsSsLFR0ylKnPtJft/PQsCtw+3aW0DZsj7OlnniY0E3+CeovdI/8AxlhdxRjv85u3rWNfl3b58yr7/b8fppLbV42+0U7cWt7GxslNSyUCRjSNuTD5x59Av3ibtV8UsLcqwLULDrXYvrfNdVlkNXTHv4PJyjZh9QcClNq1o7n12EGpGFHFr65/knZRiE/k2cW+3HIG9W95JEg2WzVtqlXMtT3WGm9t/b92alK6p0cQ0p4aakudvf8AZH2wi6ZPa9N6Oyy3K60MMckzxRCodG1ofK53NrTtz33XX5VjEGVRUxqa6amnppDLHM0B+7jt9YHr0Hesh1PwfMtJZLW6hutLl9tu8zqaimqWCmqIpA3jDZC08DwWgkOG3Tu5b4Q636k3Zm895tdmYf0KWIyv/wCZ3/zXl69tcUbh1qlSMXltPOeeyw36cHrra5tq9sqNOlKSwk9scd3lLPXk59Hh1JRSzXB9yuBur5jP8708hpZ43EDfhdHtsOW+x3XcXHVm5Wuz/Nme1eLalWhg2+R39jGV7B/6c8YO59bhv61hVXi9gpQDmea1lUe9lTWNhaf+Hcld3Y8bwo0DK6yW2hqYHEhs5Bl3I683b81dSvnbfaSqSmv9cR+DfHwSKK3h8Lr7ONOMH/tmXu0ufi2ZjguIYTq1TVtTo9k98xW6UTGyT47fx8upAHEhpjfuXhm423aTty3asX0umtlx7RDbLqLg1nuFFfJn4+X1f50UtXDxA+SPLbieOEnrzGx675RpXmVJh/aCuc0ePX288diipW0dgoDVSCQz8YDgNmsHCDzcQFhtTS0tXUZTQ5HS1lgrI79UVro6t7YKiifK/wAtEQ4HYPDXDoV15V6dOnG8VPGrGcc4f4Z6HFjb1KlWdi6mdOcZ4yvxx1Oo17wrTzG6vH8g0zmqDZL1HVNMEpkIilp5hG/g8oA8N3JGx3+ryOxVNl7yzg4ncG/Fw78t/Hbx9az/AFTzfJsurrVR5Dl9Pk0dsheymq4oGxvAe4Fwkc367vMad/X7Vz9Chp1/S3bPy/fcRF5R3ydsbIzSud5N39eSeIDrtwjrtuu9SqZpqa3OBVpuNRwfJWCLsb6MbF8m/JOS6yWjf/R3XVsbZ+Hu4hGSOm3r8V1yvRUFLeblCkcnBAequgHow4L7mp/hVkbquNAfRiwX3NT/AAqx1sx4LAiIpAREQBEHREAREQBVr2gvRezv3NP8KspVr2g/Rdzv3NUfCofAPKwjmVCknmfaoWqVmZaU0t+rtYrDTYvSWmrvDpnmlp7swPpZXCN5LZAeWxAO3gdjyWf/AJcV1rqHRZdjVTagHFvl6ZvlYOvdt0HsJXR9msD6VOHb/wB6l/7eRZ0GZBfKjMa603bGYabHZAZ7XdnvgkqY3NJEjZfq+c4FjWnqRt4b8Hxi3+kThT0KWzfOGuOHx+KPQeC3CtoTqubjulxlPnlc9OjORbb3abtCJLZcKeqHXhjdu4e1p5j/AJL6nJKrG9RrBmNzqBVW2kp6m1VIr2uqYaaKobs2RzDuTG2QMc4Du325rFm4bjeT2ujvkNDLaqiphZO19E/ybmFw35gcv5BcWSlzi3QyQW+40GU28bxvgqthLt0LSd+f3n7l5mzVOhXU6M8NcqW3o1lbfjg9Re+ZcUHTrwynxKO/qnpe/wCGSwZcJxqp7QVyYbFp5PURYLFeA54MdjNeXtDqjzTuIjz/APrdYLmldZ72M5y2z2ugttmnoGWy2Mo6cU8UrImBrpWM2GwfISRvzI235rBIYbZBm8sT8GuL2CnBFnD3HaTffi9cfgOi7zK6/Mq/BK41mOUdotcLGPLHSbyANcOEADpz27ui9Jd1pVHTprZNxy213Twll5f5HmLO3jTVSrLdxUkkk+cNZbwsL8y59WNSLVl+DYC6y2fJX0FnuFOay6VNqlgpQ51MYGsbI8DiJee4bbArEMqraeHFLjTtutLRVclO+OJ0k4jLXkED1hfHUWTLbtBfLXluoOQ32O3X6zUMUb5GQwBlVSvnc7yLBwh7SAGnuHtXwodPMSt83lxbflkm+5fWSGUn7un8lz/G429OrTqVG8rolnO+erR0fAXcTo1KVJLDfLeMbY6JmUaaWi/ZDo/ds1w3HdM8agscU8b66W1PulfVy08Ikc8PnJY3i5bHblv05KtrHeM7ltRlt2PCZ1dM+umr7g9sbZJJTxOc1jeEBu55ALNMZy3HMa06vlmr8tnstXS3G9SOx+ClmcblHVULYYD5g4Axr/O3cdht3KssNyC93vJbJi9Tk5xu1SmC3/L/AJKJmU7izhY5++x2c5vXfkDv0BXVuqM7uktEYtc/Wzjj05+RyLOtTs60vMlJNbfVxnn14+Zk1ojz2mdn1RQ5PdrfdYbbQVUkGPPdG2r4qpkAY/hHEQ1kjyOHbmee4U3zF8JtuqGaU+RVMrorfepqSA3Kue97mNA2LyTxyO59Sr8s3ZPqrfd57jX6xZUKmojEFS61RtonSxg7hjnhzjwg9yzewdmzR+xVQrZMZde60O4zVXyodWOc7xLTswn2tWU4OVBUtel4W8duOxXCtGFw62jUt9pb89zSl2DXfUbK2U2lmJ1lfRQwhj5qen8lAHAkkmR2zemw5nc+Crt7HRyOjka5j2ktc1w2LSDsQR4r1tpqeCkpI6Skgip4IhtHDAwRsYP8LW7AfctDu1Xpi/D9VDllspQyyZC503mDZsNWOcrPVxf1g9rvBblpNRiqXbvz8TUu8zk6rSWe2y+BRlHa7jcKatqKGimqIqGnNVVPjbuIIg5rON3gOJ7R964nQrbvso47R1WjGe1FXDYHi4MdSv8Alkpc4xCJ42qAD+bg3LiDyJ2e7fZoWpNVCaaunpneT3hkdGfJyCVvI7ea8cnDlycOo5962o1NUmuxqyjhJnyUjqFCD6wVhieq+gPoxYL7lp/hVjquNAfRiwX3LT/CrHWzHgsQREUgIiIAEQdEQBERAFWvaD9F7O/c1R8KspVr2gvRezv3NUfCofAPKs9SpGyg/WKLVKy1uzZ6VGHf7zL/ANvKs1OP1+SV+o2LWulbV3a52y3VNBQcbWPrBTVpfM2PiIDnhp34d9z3LC+zSN+1Vh3In/SZen+7yqwr9Z7ZfJHQ19MJPJyufFI1xZJGdzza5uxafYvPeL3kbS4p1JLKw18j0Xg9jK9t6tODw8xaz8To7hkVto7fW4/UU9ZjtygpZI47dc6d1LKzZhADQ7kfVsV+q23Y9banT+243hzbdd/mS33a63imq3htXFNC4PbLCTsXcYB4hzPMbLvW3HNKSz/NVTdqHM7O0bCz5jTita0eEdR/Wx+o78lxjJdb1l0+R3a1WuzNbQU9qobVbHukipaaAHhHE7m48yuVG4s7e1qu3nly6Pnt6dzrO2vrm7pK5hhQ6rjv+hjsHH/TxUkk7fNLPiC7HPo2zaZXtrgdm0rn+adjyIP/AMLr4P7dqr3Sz4guyzr+zO/bf3GT/Jc2bxc2+O0DqwWba4T7zMw1NpdTW4hp9TZ3V4o611Vwp3Rss0EjJ6qSOlLo5Z3PAG4Zy4W958NlXkWT1/8ATFPjzot6IQBoaHN3DwOIyHn377bdQNjsr319Zx4BpM7vFfF/2BWqVxp7rZdVDUso6KouNQ9slHRQh8hlfI4sYG95k35nuO+3fsvQXdvG5ruEudDwvXPJ5qwuZ2tsqkeNay/THBaMGO3DVHU2i04sMzoKcgVN8roxzpqVpB4d/tO3AA8S31rPLNjeC5vrrq7pDT08NHQutdBS290Q3+Sy0TBHxs8Sx0g37yOPfqVneF43buzf2d71lWQvZU398JuN1nJ3M1SeUVM097Q5wb6yXFak6TZxWYd2iqDNb1M4tdWuZd5D/wCXUuLZXH2OeHerhXRsbWNvR8qD46933OZ4hdyuqzqzXPTsuxuboTm92vGN1+CZo7yeZ4nILfcGPO5qIhyiqB4hwABPedj+kvrrdqhkul9jtdxsmL0Nzp66o+RyVtbVOiipJT9QPa1u5DvO2PEBuNu8LoNbLJc8Ny+16+4jA6ers7BS3+ji6XC3EgF3rLOXPuHCf0FZVyocU1a0jkpHyC4Y/f6IOZKz63C4btePB7HAH1Obss5JbS6Mpi3/AIs1YyLN9b8oiknqs+js7o/ztNQWKDyERkad2tkefPe3cAEE7Hv5K86SSw9pLs0y01wYyjrKhvkamPbd1tuMXft12DuY8WPIWvNDSXXF79csDyh4N6sjhGZjybVU5/qqhvqc3bfwK5On2otLp9r9Tz22uNxtt/LaW82yhDqiSN45R1TWMB3c3fZwHMtLlyLK7uPpM7eut1w0tv6a7nd8Qsbb6LC5t3hPlN7/ANp9jhaZ6oZbpLj2d4DNarDbbjYaKetYyopnOlq6xs8THeUdx/nG+ScS0ADzQCO/fX66Vrble6u4MoqShFRM6X5NRsLIYuI78LGknZo7hvyW6Paw0f8An/G3ak47Sl92tkXBcooW7mqpW/6zYdXR/wA2b/ZC0iHMb/zXpaWH9ZcnmKia2ZKDqiD6wV2So9VtAPRhwT3LT/CrIVb6AejDgvuan+FWQtpcFgREUgIiIAEQIgCIiAKte0H6L2d+5qj4VZSrXtBei9nfuaf4VD4B5Vn6xRD9Y+1QtUrLG0Qxy05Tq4y3Xq8XGz0sFuq6/wCcbdMYp6V0MXGJGuAJ83YnbvHJWVaX1lFda3H7rcYrnUU0cVVS3SIFrLjRzN44ahoPMcTSNx3H1qhsYya9YfldHkmPVrqO5Uji6KYNDhzBDmuaeTmkEgg8iCrAu2ttdlmpVFleSWelpporW21zfNgLWyBshe2TgcfN2324QduXLwXH8ZsXdUWorLW69/8Ap2fBL/6JcRcniL2ft/wtA81Absuts+QWW+QeUtdwhnIG7o9+GRvtaeYU3W7fN5paamoam43GumFNRUFK3ilqZT0a0f5lfPY21V1PJUXq7H0aVzSVJ1nJae/Qx2H+3eq90s+ILss4O2mt93/uUn+S4EWK6qs16qracDbJf47K2qltMVfGXim4gA8O32L9+XB1XCy3KrPW6d3ihmlfQXGSKWjdb6ppZNHMORY5vdse88l3q/h9xCvQk45S0rbfj2OBQ8Rtp0LiKnhvW99tn7l8do2ugtWlml1xqpPJ08FbG+R22+wFAe5fLs66YzXu9N1qy2hMcs7ODHqCRvOCHmPlBH2nAkN9RLu9q6OmvVs12znEbdkT20GnVonht1BFUNLZcguYgHFG0dRG0NPF3BvI+dIAM7191YumLzUemeEROor9dqYPNyczycVDS82kw9zpNmkAN+p7dtvSzpQhLzXzjGey5/s8lTq1JwVCPDecd3wiv9f9RKTOM3lw6gmEmMYm81t2nYfMq61gPDCD3tj5g/4i7wC1ixdkV0zBtFc3/mbmJKeZx7nSAkH7n8JWdZ2Lfi2ntPjlsJD6t/5xxPnyNBBe9x7y48I//FVkM0sE8c8Li2WNwexw7iDuP5hYWLld0qlSOye0fh1+L+SNi+hGyq06T3cd5e76eyXzZ6DdnvPm5jpzUYLkhZNf8djFvroZvOFXSkcMcux+s0t8x3rA+0uowKaTQ3WiXSW7TyfkhkMz6zFquZ27aeZx/OUZcfWQB6+E/plUhQXi72m5WfVPCuE3mnhDpKY/Urqdw/OU79vvA7wRy5gLY67U+J9p3s9mWyVLqapLxLSSycp7VcGAENftzHUAkdWuDh3bY2d1G4g2+eJLs/5+xF9ZytqmFunvF90ZHqBozgepl8tt2yugqpZ6BjoR8mqHQeXjcd/JylvNzQdyBuNtz4rIsYwzEsJtwocTxy2WaHbY/I4Axzv2n/Wd95KoHH+1dbrRg8Fly2xXq653QSSW+uordCHMmkidwGUy78I4tuewPME7bELHsg1m1vy8OjtIteCUD++IfKqzh/bdyafYGrKtWhQX200vd/oV29vUuH9jBy9v34Nqb9f7BjNqdccmvFvtVFtzlr5mxMd6hxHzvYN153ax4riVJkE2Y6ZXCG54ZcKx9Ox9OxzW0FUBxupyHAENIPHGdti3cD6qyStsGPwVJvGd3ypvVe7may91RkJP+FpP8uaxPGcxsNBqbdqG+RifBr/I2kulNEwt4IGkeSqImtG7ZYiONpA32Lm/pJ4fexrzl5SeF1xhP2M/EfD520IutJan0Ty17lbjmNxzUjqFkWf3225Lqde73ZbfT2+2VFU75HSwQiJscLQGR+aOQJa0E+slY4OoXZzlHHweq+gPoxYL7lp/hVjquNAfRiwX3LT/AAqx1tx4MwiIpAREQBERAEREAVa9oL0Xs79zVHwqylWvaC9F7O/c1R8Kh8A8qz1PJEPUputQrCIikH6Y+SKVssUj43tO7XsJBHsIWeYNqdVY1nNHfMioH5FT09JUUPkJKgwSNjnZwPcyQAkPDSQCfHqsBRVypwm05LdFkak4pxi9mbAs1g0xOplZWvtWVx4xNhkWMspo5x8uDmPadvL+U3+qNvKb7nwWKzasWWbtQUWplNjL6K1NfDDV26WRtVJPAIfISucSAHSOjO/P9Ib77klVQiKkkQ5ssSu1Ljk1jx3ILZRSW/HcarIW2e1xf+GpI5Q4jmecrxu57id3OdzOwCunWPXvR/VLTia2wUmR0F9on/K7PWy0LN4Jwd+EubISGPA4Xfce5apIolSi8CNSS4O3yS/1OSXw3GpaGbRtjZGDyaAOe3tO5+9dQiKaVONKKhBYSJq1Z1Zuc3lszPGMj8raKfDa27NtFHWVrGS3WTcto6dx/OnYAk+I28SO9brWPV/QHAtNzacNzKxsgttLI+mpGOeJaiVrSQXbtHHI9wG5PUnw2Xnt3puT3lUq0pptxWMvL9y2V1UkoqTzhYXsZnbnSXGps35N3OduXXaqdT1LWAhrn1EuwBceW4Lh08d+oXYZlkl2xTOb9iOPZVW3K2W+sfSRXCpawzSFnmvIcBybxh+3qAVehxY4OaSCOYI5EKCdzuep67qHZUpfeJS90n1/ToZK9rR+7k4+za6fN9T6VFRPWVTqmrnknmd1klcXOP3lfNEW0lhYRqttvLCDqEQfWClkHqvoD6MWC+5af4VY6rjQH0YsE9y0/wAKsdbUeCwIiKQEREACIOiIAiIgCrbtAtL+y/nYaNz8zVB/9qslYzqNZX5HpDlFhjYXyV9qqqZgHe50Tg3+eyh8A8iDzJ2UKBxBo4hs7YbjwKlapWE2Top3QEIpIUKAERFkgQpUnkNlCjACIiIDZE2RAOqInVAERN+WyAIOoRQd+BxaNyAdh4lGD1Z0DBb2Y8EBGx+Zab4FYyxjTizvx7R/FrHKwskobTS08jT3ObE0O/nusnW0uCwIiKQEREAHRERAEREAUbcuSlEB5Va94FNp3r/kFkEBjoZ6g19AduTqeYl7QP2XcbP+BVvyXpF2pdF5dUdN2XbH6USZPZQ6WlY0edVwnnJB7TsHN/xDb9Irzeex8b3MexzHtJa5rhsWkciCD0PqWtOOGYMjdQmyhYkE7qNlKboAiImQEREyCFKIOqAIp2ChAE7kRMgIiIArI0GwOXUTX7H7CYTJQxTivrztybTwkPcD+0eFn/Gq4a1z3hrGuc4nYNaNySeQAA6n1L0h7LOi82l+nL7zkFL5LJ721slTG4edSQjnHB+1zLnf4jt+iFlCOpkovsdFKItkzCIiAIiIAEQdEQBERAEREAWrHaM7LDM2q6nOtO4oafIX7yVtscQyK4Hvew9GTeO/mv79jzO06KGk9mDxtutquVkvFRabxQVNBX0z+CalqozHJG7wc08wuHsvWjUDSTT/AFPoBT5jjtNWysaWw1jN4qmH9iVuzgPVuR6lrVlXYRidM+bCc7fCwnzKW803lOEeHlYyP5sVLptcGODSxQtl5+w/q5FMWw3jE52/bFXM3f7jEvl9CLWH9Y4p++y/grDTLsRg1tUrZH6EWsH6xxT99l/BU/Qj1g/WOKfvsv4KaH2GGa2otkvoRawfrHFP32X8FPoRawfrLFP32X8FND7DDNbFPQLZH6EWsH6xxT99l/BU/Qj1g/WOKfvsv4KnS+wwzW3dB61sj9CPWD9Y4p++y/gp9CPWD9Y4p++y/gppl2GDW0qVsj9CLWD9ZYp++y/gr6wdh7VuSUNlvOJwt73Gqmdt9wiUaJdhg1pJXLtdqud8u9PabNb6m4V9S7ghpaWMySSHwa0cytx8V7B8LZmTZtnj5mAjjpbPTeT4h4eVkJ2+5i2X0/0l0/0xt5psOx2mopXtDZax28tRN+3K7dxHq3A9SyjTfUnBRfZz7K7cLqqbOdRooajIGbSUVsBEkVvPc956Pm8NvNZ3bnmNqFKK9LHBlgIiKQEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBN0RAEREAREQBERAB0REQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQBERAEREAREQH//2Q==" alt="GearLocker" class="w-9 h-9 rounded-xl object-cover" />
+          <h3 class="font-bold text-base text-slate-900">Install GearLocker on Your Phone</h3>
+        </div>
+        <button onclick="closeInstallModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900 mb-1 flex items-center gap-1.5">
+            <i data-lucide="smartphone" class="w-4 h-4 text-[#242c21]"></i> iPhone / iPad (Safari)
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">Open this page in <strong>Safari</strong>, tap the <strong>Share</strong> icon (square with up arrow), and tap <strong>Add to Home Screen</strong>. Works offline at the gear shed!</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="font-bold text-slate-900 mb-1 flex items-center gap-1.5">
+            <i data-lucide="tablet-smartphone" class="w-4 h-4 text-[#242c21]"></i> Android (Chrome)
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">Open in <strong>Chrome</strong>, tap the <strong>&#8942;</strong> menu in the top-right corner, and tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+        </div>
+      </div>
+      <button onclick="closeInstallModal()" class="w-full py-2.5 rounded-xl bg-[#242c21] text-white text-sm font-semibold">Got It</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-20 right-4 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-amber-400"></i>
+    <span id="toast-msg">Saved</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gearlocker_quartermaster_v1';
+
+    const STEPS = [
+      { id: 0, label: 'Inventory', icon: 'package' },
+      { id: 1, label: 'Check-Out', icon: 'clipboard-check' },
+      { id: 2, label: 'Inspection', icon: 'search-check' },
+      { id: 3, label: 'Repairs & PDF', icon: 'wrench' }
+    ];
+
+    const CATEGORIES = ['Tent', 'Stove / Kitchen', 'Patrol Box', 'Tarp / Fly', 'Cooler / Water', 'Lantern / Safety', 'Tools / Other'];
+    const CONDITIONS = ['Ready', 'Needs Repair', 'Missing Parts', 'Retired'];
+
+    function defaultState() {
+      return {
+        currentStep: 0,
+        filterCond: 'all',
+        searchQuery: '',
+        items: []
+      };
+    }
+
+    function demoState() {
+      return {
+        currentStep: 0,
+        filterCond: 'all',
+        searchQuery: '',
+        items: [
+          { id: 'g1', tag: 'TENT-01', name: '4-Person Timberline Tent', category: 'Tent', location: 'Trailer Rack A', condition: 'Ready', checkedOutTo: 'Flaming Arrow Patrol', outing: 'Winter Freeze-Out', inspect: { clean: false, parts: false, tested: true }, notes: '12 aluminum stakes included' },
+          { id: 'g2', tag: 'TENT-02', name: '4-Person Timberline Tent', category: 'Tent', location: 'Trailer Rack A', condition: 'Missing Parts', checkedOutTo: '', outing: '', inspect: { clean: true, parts: false, tested: true }, notes: 'Missing 2 shock-corded rainfly poles' },
+          { id: 'g3', tag: 'STOVE-01', name: 'Camp Chef 2-Burner Stove', category: 'Stove / Kitchen', location: 'Trailer Shelf B', condition: 'Ready', checkedOutTo: 'Eagle Patrol', outing: 'Winter Freeze-Out', inspect: { clean: false, parts: true, tested: false }, notes: 'Includes regulator hose' },
+          { id: 'g4', tag: 'BOX-01', name: 'Patrol Chuck Box #1', category: 'Patrol Box', location: 'Shed Bay 1', condition: 'Ready', checkedOutTo: 'Flaming Arrow Patrol', outing: 'Winter Freeze-Out', inspect: { clean: false, parts: false, tested: true }, notes: 'Full utensil roll & 3-pot wash set' },
+          { id: 'g5', tag: 'TARP-02', name: '12x16 Dining Fly Tarp', category: 'Tarp / Fly', location: 'Trailer Bin 3', condition: 'Needs Repair', checkedOutTo: '', outing: '', inspect: { clean: true, parts: true, tested: true }, notes: 'Corner grommet torn; needs paracord loop' },
+          { id: 'g6', tag: 'LANT-01', name: 'Dual-Fuel LED/Propane Lantern', category: 'Lantern / Safety', location: 'Shed Shelf C', condition: 'Ready', checkedOutTo: '', outing: '', inspect: { clean: true, parts: true, tested: true }, notes: 'Spare mantles inside base' }
+        ]
+      };
+    }
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+      renderKPIs();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    function renderStepTabs() {
+      const container = document.getElementById('step-tabs');
+      container.innerHTML = STEPS.map(s => {
+        const active = state.currentStep === s.id;
+        return `
+          <button onclick="goToStep(${s.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-amber-400 text-slate-950 shadow-sm' : 'text-stone-200/80 hover:bg-stone-700/70'}">
+            <i data-lucide="${s.icon}" class="w-3.5 h-3.5"></i>
+            <span>${s.id + 1}. ${s.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderKPIs() {
+      const total = state.items.length;
+      const ready = state.items.filter(i => i.condition === 'Ready').length;
+      const out = state.items.filter(i => (i.checkedOutTo || '').trim().length > 0).length;
+      const flagged = state.items.filter(i => i.condition === 'Needs Repair' || i.condition === 'Missing Parts').length;
+
+      document.getElementById('kpi-strip').innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Assets</div>
+          <div class="mt-1 text-lg font-extrabold text-slate-900">${total}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Tracked in locker</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Camp-Ready</div>
+          <div class="mt-1 text-lg font-extrabold text-emerald-700">${ready} <span class="text-xs font-medium text-slate-500">/ ${total}</span></div>
+          <div class="text-[11px] text-slate-500 mt-1">Available or inspected</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Checked Out</div>
+          <div class="mt-1 text-lg font-extrabold text-amber-600">${out}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Assigned to patrols</div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Repair / Missing</div>
+          <div class="mt-1 text-lg font-extrabold ${flagged > 0 ? 'text-rose-600' : 'text-slate-800'}">${flagged}</div>
+          <div class="text-[11px] text-slate-500 mt-1">Needs quartermaster action</div>
+        </div>
+      `;
+    }
+
+    function renderStepContent() {
+      const el = document.getElementById('step-content');
+      if (state.currentStep === 0) el.innerHTML = renderInventoryStep();
+      else if (state.currentStep === 1) el.innerHTML = renderCheckoutStep();
+      else if (state.currentStep === 2) el.innerHTML = renderInspectionStep();
+      else el.innerHTML = renderRepairStep();
+
+      document.getElementById('mobile-step-label').textContent = `Step ${state.currentStep + 1}/4`;
+      document.getElementById('desktop-prev-btn').disabled = state.currentStep === 0;
+      document.getElementById('mobile-prev-btn').disabled = state.currentStep === 0;
+      document.getElementById('desktop-next-btn').disabled = state.currentStep === STEPS.length - 1;
+      document.getElementById('mobile-next-btn').disabled = state.currentStep === STEPS.length - 1;
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderInventoryStep() {
+      const q = (state.searchQuery || '').toLowerCase();
+      const filtered = state.items.filter(i => {
+        if (state.filterCond !== 'all' && i.condition !== state.filterCond) return false;
+        if (q && !`${i.tag} ${i.name} ${i.category} ${i.location}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">1. Troop Gear Inventory</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Add tents, stoves, patrol boxes, and tools with asset tags and storage locations.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-stone-50 border border-stone-200 p-3.5 rounded-xl">
+            <input id="g-tag" type="text" placeholder="Tag (e.g., TENT-03)" class="sm:col-span-2 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none" />
+            <input id="g-name" type="text" placeholder="Item name (e.g., 4P Timberline Tent)" class="sm:col-span-4 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none" />
+            <select id="g-cat" class="sm:col-span-2 px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium min-w-0 truncate">
+              ${CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+            </select>
+            <input id="g-loc" type="text" placeholder="Storage (e.g., Trailer Rack A)" class="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm outline-none" />
+            <button onclick="addGear()" class="sm:col-span-1 py-2 px-3 rounded-lg bg-[#242c21] text-white text-xs font-bold">Add</button>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="flex flex-wrap gap-1 bg-slate-100 p-1 rounded-xl">
+              ${['all', ...CONDITIONS].map(c => `
+                <button onclick="state.filterCond='${c}'; renderStepContent();" class="px-3 py-1 rounded-lg text-xs font-semibold transition ${state.filterCond === c ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">${c === 'all' ? 'All' : c}</button>
+              `).join('')}
+            </div>
+            <input type="text" value="${escapeHtml(state.searchQuery)}" oninput="state.searchQuery=this.value; renderStepContent();" placeholder="Search tag, item, or shelf..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-sm outline-none sm:w-60" />
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="py-2.5 px-3 font-bold">Tag</th>
+                  <th class="py-2.5 px-3 font-bold">Gear Item</th>
+                  <th class="py-2.5 px-3 font-bold">Location</th>
+                  <th class="py-2.5 px-3 font-bold">Condition</th>
+                  <th class="py-2.5 px-2 w-10"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filtered.length ? filtered.map(i => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">${escapeHtml(i.tag || '—')}</td>
+                    <td class="py-2.5 px-3">
+                      <div class="font-bold text-slate-900">${escapeHtml(i.name)}</div>
+                      <div class="text-[11px] text-slate-500">${escapeHtml(i.category)}${i.checkedOutTo ? ` &bull; <span class="text-amber-700 font-semibold">Out: ${escapeHtml(i.checkedOutTo)}</span>` : ''}</div>
+                    </td>
+                    <td class="py-2.5 px-3 text-slate-600">${escapeHtml(i.location || '—')}</td>
+                    <td class="py-2.5 px-3">
+                      <select onchange="updateCondition('${i.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold min-w-0 truncate">
+                        ${CONDITIONS.map(c => `<option value="${c}" ${i.condition === c ? 'selected' : ''}>${c}</option>`).join('')}
+                      </select>
+                    </td>
+                    <td class="py-2.5 px-2 text-right">
+                      <button onclick="removeGear('${i.id}')" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="5" class="p-6 text-center text-xs text-slate-400">No gear items match. Add above or click Demo.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCheckoutStep() {
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">2. Patrol Check-Out &amp; Return</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Assign gear to a patrol or Scout/leader for a campout, or clear when returned.</p>
+          </div>
+          <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+            ${state.items.length ? state.items.map(i => `
+              <div class="p-3.5 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs font-bold px-1.5 py-0.5 rounded bg-stone-100 text-stone-800">${escapeHtml(i.tag || 'ITEM')}</span>
+                    <span class="font-bold text-sm text-slate-900 truncate">${escapeHtml(i.name)}</span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">Condition: <strong>${escapeHtml(i.condition)}</strong> &bull; ${escapeHtml(i.location || 'No shelf')}</div>
+                </div>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input type="text" value="${escapeHtml(i.checkedOutTo)}" oninput="updateCheckout('${i.id}', 'checkedOutTo', this.value)" placeholder="Patrol / Scout name" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none sm:w-44" />
+                  <input type="text" value="${escapeHtml(i.outing)}" oninput="updateCheckout('${i.id}', 'outing', this.value)" placeholder="Outing name" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none sm:w-36" />
+                  ${i.checkedOutTo ? `<button onclick="clearCheckout('${i.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shrink-0">Return</button>` : `<span class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold text-center shrink-0">In Locker</span>`}
+                </div>
+              </div>
+            `).join('') : `<div class="p-6 text-center text-xs text-slate-400">No gear in locker yet.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderInspectionStep() {
+      const checkedOut = state.items.filter(i => (i.checkedOutTo || '').trim().length > 0);
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">3. Post-Campout Inspection</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Verify returned gear is clean, dry, and complete before putting it back in the trailer or shed.</p>
+          </div>
+          ${checkedOut.length ? `
+            <div class="space-y-3">
+              ${checkedOut.map(i => {
+                const ins = i.inspect || { clean: false, parts: false, tested: false };
+                return `
+                  <div class="border border-slate-200 rounded-xl p-4 bg-stone-50/60 space-y-3">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <div class="font-bold text-sm text-slate-900">${escapeHtml(i.tag)} — ${escapeHtml(i.name)}</div>
+                        <div class="text-xs text-slate-600">Checked out to <strong>${escapeHtml(i.checkedOutTo)}</strong> (${escapeHtml(i.outing || 'Campout')})</div>
+                      </div>
+                      <div class="flex gap-2">
+                        <button onclick="flagRepair('${i.id}')" class="px-3 py-1.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold">Flag Repair</button>
+                        <button onclick="markInspectedReturn('${i.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Pass &amp; Return</button>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                      <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 cursor-pointer">
+                        <input type="checkbox" ${ins.clean ? 'checked' : ''} onchange="toggleInspect('${i.id}','clean')" class="w-4 h-4 rounded text-emerald-700" />
+                        <span>Clean &amp; Bone-Dry (No Mold)</span>
+                      </label>
+                      <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 cursor-pointer">
+                        <input type="checkbox" ${ins.parts ? 'checked' : ''} onchange="toggleInspect('${i.id}','parts')" class="w-4 h-4 rounded text-emerald-700" />
+                        <span>Stakes / Poles / Parts Complete</span>
+                      </label>
+                      <label class="flex items-center gap-2 bg-white px-3 py-2 rounded-lg border border-slate-200 cursor-pointer">
+                        <input type="checkbox" ${ins.tested ? 'checked' : ''} onchange="toggleInspect('${i.id}','tested')" class="w-4 h-4 rounded text-emerald-700" />
+                        <span>Stove / Zipper / Latch Tested</span>
+                      </label>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="p-8 text-center border border-dashed border-slate-300 rounded-xl text-xs text-slate-500">
+              All gear is currently checked in! Assign items in Step 2 to run post-campout return inspections.
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderRepairStep() {
+      const flagged = state.items.filter(i => i.condition === 'Needs Repair' || i.condition === 'Missing Parts');
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">4. Repair Queue &amp; Quartermaster PDF</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Items flagged for repair or replacement parts, plus your printable locker report.</p>
+            </div>
+            <button onclick="generateQuartermasterPDF()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm self-start">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Download Quartermaster PDF</span>
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <h3 class="text-sm font-bold text-slate-800">Needs Repair / Missing Parts (${flagged.length})</h3>
+            ${flagged.length ? flagged.map(i => `
+              <div class="p-3.5 rounded-xl border border-rose-200 bg-rose-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex-1">
+                  <div class="font-bold text-sm text-slate-900">${escapeHtml(i.tag)} — ${escapeHtml(i.name)} <span class="ml-1 px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[11px]">${escapeHtml(i.condition)}</span></div>
+                  <input type="text" value="${escapeHtml(i.notes)}" oninput="updateCheckout('${i.id}','notes',this.value)" placeholder="Repair or replacement part notes..." class="mt-1.5 w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none" />
+                </div>
+                <button onclick="updateCondition('${i.id}','Ready'); showToast('Marked Ready');" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold shrink-0 self-start">Mark Fixed</button>
+              </div>
+            `).join('') : `<div class="p-6 text-center border border-dashed border-slate-300 rounded-xl text-xs text-emerald-700 font-semibold">All gear is in Ready condition!</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    // Actions
+    function addGear() {
+      const tag = (document.getElementById('g-tag').value || '').trim();
+      const name = (document.getElementById('g-name').value || '').trim();
+      const category = document.getElementById('g-cat').value;
+      const location = (document.getElementById('g-loc').value || '').trim();
+      if (!name) return showToast('Enter gear item name');
+      state.items.push({
+        id: 'g_' + Date.now(),
+        tag: tag || `ITEM-${state.items.length + 1}`,
+        name, category, location,
+        condition: 'Ready',
+        checkedOutTo: '',
+        outing: '',
+        inspect: { clean: true, parts: true, tested: true },
+        notes: ''
+      });
+      saveState();
+      renderStepContent();
+      showToast('Gear added to locker');
+    }
+
+    function removeGear(id) {
+      state.items = state.items.filter(i => i.id !== id);
+      saveState();
+      renderStepContent();
+    }
+
+    function updateCondition(id, val) {
+      const it = state.items.find(i => i.id === id);
+      if (it) it.condition = val;
+      saveState();
+      renderStepContent();
+    }
+
+    function updateCheckout(id, key, val) {
+      const it = state.items.find(i => i.id === id);
+      if (it) it[key] = val;
+      saveState();
+    }
+
+    function clearCheckout(id) {
+      const it = state.items.find(i => i.id === id);
+      if (it) { it.checkedOutTo = ''; it.outing = ''; }
+      saveState();
+      renderStepContent();
+      showToast('Returned to locker');
+    }
+
+    function toggleInspect(id, key) {
+      const it = state.items.find(i => i.id === id);
+      if (!it) return;
+      if (!it.inspect) it.inspect = {};
+      it.inspect[key] = !it.inspect[key];
+      saveState();
+    }
+
+    function flagRepair(id) {
+      const it = state.items.find(i => i.id === id);
+      if (it) { it.condition = 'Needs Repair'; it.checkedOutTo = ''; it.outing = ''; }
+      saveState();
+      renderStepContent();
+      showToast('Flagged for repair & returned');
+    }
+
+    function markInspectedReturn(id) {
+      const it = state.items.find(i => i.id === id);
+      if (it) { it.condition = 'Ready'; it.checkedOutTo = ''; it.outing = ''; }
+      saveState();
+      renderStepContent();
+      showToast('Passed inspection & returned');
+    }
+
+    function goToStep(id) {
+      state.currentStep = id;
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function prevStep() { if (state.currentStep > 0) goToStep(state.currentStep - 1); }
+    function nextStep() { if (state.currentStep < STEPS.length - 1) goToStep(state.currentStep + 1); }
+
+    function loadDemoLocker() {
+      state = demoState();
+      saveState();
+      renderAll();
+      showToast('Demo gear locker loaded');
+    }
+
+    let _resetArmed = false;
+    function resetLocker() {
+      if (!_resetArmed) {
+        _resetArmed = true;
+        showToast('Tap Reset again within 4s to clear');
+        setTimeout(() => { _resetArmed = false; }, 4000);
+        return;
+      }
+      _resetArmed = false;
+      state = defaultState();
+      saveState();
+      renderAll();
+      showToast('Started blank locker');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gearlocker-inventory-backup.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup file saved');
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = { ...defaultState(), ...parsed };
+          saveState();
+          renderAll();
+          showToast('Locker restored');
+        } catch {
+          showToast('Invalid GearLocker JSON backup');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function openInstallModal() { document.getElementById('install-modal').classList.remove('hidden'); }
+    function closeInstallModal() { document.getElementById('install-modal').classList.add('hidden'); }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    async function generateQuartermasterPDF() {
+      try {
+        const { PDFDocument, StandardFonts, rgb } = PDFLib;
+        const pdfDoc = await PDFDocument.create();
+        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+        const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+        const left = 44;
+        const right = 568;
+        let page = pdfDoc.addPage([612, 792]);
+        let y = 748;
+
+        const ensureSpace = (n) => { if (y - n < 48) { page = pdfDoc.addPage([612, 792]); y = 748; } };
+        const sec = (title) => {
+          ensureSpace(26);
+          page.drawRectangle({ x: left, y: y - 4, width: right - left, height: 18, color: rgb(0.14, 0.17, 0.13) });
+          page.drawText(title, { x: left + 6, y: y + 1, size: 10, font: fontBold, color: rgb(1, 1, 1) });
+          y -= 22;
+        };
+
+        page.drawRectangle({ x: 0, y: 734, width: 612, height: 58, color: rgb(0.14, 0.17, 0.13) });
+        page.drawText('GEARLOCKER — QUARTERMASTER INVENTORY & INSPECTION', { x: left, y: 760, size: 14, font: fontBold, color: rgb(1, 1, 1) });
+        page.drawText(`Total Assets: ${state.items.length}  |  Checked Out: ${state.items.filter(i => i.checkedOutTo).length}  |  Repair/Missing: ${state.items.filter(i => i.condition === 'Needs Repair' || i.condition === 'Missing Parts').length}`, { x: left, y: 742, size: 9.5, font: fontReg, color: rgb(0.96, 0.78, 0.35) });
+        y = 710;
+
+        sec('FULL LOCKER INVENTORY & CHECK-OUT ROSTER');
+        state.items.forEach(i => {
+          ensureSpace(15);
+          const outText = i.checkedOutTo ? `OUT: ${i.checkedOutTo}` : 'IN LOCKER';
+          page.drawText(`${(i.tag || '—').slice(0, 10)}  ${i.name.slice(0, 34)}`, { x: left, y, size: 8.5, font: fontBold });
+          page.drawText(`${i.condition}  |  ${outText.slice(0, 26)}`, { x: left + 270, y, size: 8.5, font: fontReg });
+          y -= 14;
+        });
+        y -= 10;
+
+        const flagged = state.items.filter(i => i.condition === 'Needs Repair' || i.condition === 'Missing Parts');
+        sec(`REPAIR & MISSING PARTS ACTION SHEET (${flagged.length})`);
+        if (flagged.length) {
+          flagged.forEach(i => {
+            ensureSpace(15);
+            page.drawText(`• ${i.tag} ${i.name} [${i.condition}]: ${(i.notes || 'No notes').slice(0, 62)}`, { x: left + 4, y, size: 8.5, font: fontReg });
+            y -= 14;
+          });
+        } else {
+          page.drawText('No items currently flagged for repair or missing parts.', { x: left, y, size: 8.5, font: fontReg });
+        }
+
+        const pdfBytes = await pdfDoc.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const fileName = `gearlocker-quartermaster-report.pdf`;
+        const file = new File([blob], fileName, { type: 'application/pdf' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: 'GearLocker Quartermaster PDF' });
+            showToast('PDF shared');
+            return;
+          } catch {}
+        }
+
+        const url = URL.createObjectURL(blob);
+        const win = window.open(url, '_blank');
+        if (!win) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.click();
+        }
+        showToast('Quartermaster PDF ready');
+      } catch (err) {
+        showToast('PDF error: ' + err.message);
+      }
+    }
+
+    function renderAll() {
+      renderStepTabs();
+      renderKPIs();
+      renderStepContent();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
